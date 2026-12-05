@@ -12,28 +12,30 @@ class StrengthMeter extends StatelessWidget {
   Widget build(BuildContext context) {
     final strength = PasswordGenerator.analyze(password);
     final palette = NeoPalette.of(context);
-    final color = switch (strength.score) {
-      0 || 1 => palette.coral,
-      2 => palette.yellow,
-      _ => palette.mint,
-    };
-    final activeSegments = strength.score + 1;
+    final activeSegments = ((strength.score + 1) * 4 / 5).ceil().clamp(1, 4);
+
+    Color segmentColor(int index) {
+      if (index >= activeSegments) return palette.muted;
+      if (strength.score <= 1) return palette.pink;
+      if (strength.score == 2) return palette.yellow;
+      return index < 2 ? palette.teal : palette.mint;
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Row(
-          children: List<Widget>.generate(5, (index) {
+          children: List<Widget>.generate(4, (index) {
             return Expanded(
               child: Container(
-                height: 10,
-                margin: EdgeInsets.only(right: index == 4 ? 0 : 6),
+                height: 7,
+                margin: EdgeInsets.only(right: index == 3 ? 0 : 6),
                 decoration: BoxDecoration(
-                  color: index < activeSegments ? color : palette.muted,
-                  borderRadius: BorderRadius.circular(3),
+                  color: segmentColor(index),
+                  borderRadius: BorderRadius.circular(999),
                   border: Border.all(
                     color: palette.border,
-                    width: 1.5,
+                    width: 1,
                   ),
                 ),
               ),
@@ -45,17 +47,14 @@ class StrengthMeter extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
             Text(
-              strength.label.toUpperCase(),
+              strength.label,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: color == palette.yellow
-                    ? palette.textPrimary
-                    : color,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 0.8,
+                color: palette.textPrimary,
+                fontWeight: FontWeight.w700,
               ),
             ),
             Text(
-              '${strength.entropyBits.toStringAsFixed(0)} BIT',
+              '${strength.entropyBits.toStringAsFixed(0)} bit',
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: palette.textSecondary,
                 fontFamily: 'JetBrainsMono',

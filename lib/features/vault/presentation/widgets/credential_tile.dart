@@ -10,40 +10,44 @@ class CredentialTile extends StatelessWidget {
     super.key,
     required this.credential,
     required this.onTap,
+    this.onCopyPassword,
   });
 
   final Credential credential;
   final VoidCallback onTap;
+  final VoidCallback? onCopyPassword;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = NeoPalette.of(context);
-    final color = CategoryStyle.colorFor(credential.category);
+    final color = CategoryStyle.colorOf(context, credential.category);
+    final onColor = CategoryStyle.onColorOf(context);
 
     return NeobrutalContainer(
       onTap: onTap,
-      padding: const EdgeInsets.all(14),
+      borderRadius: 18,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       child: Row(
         children: <Widget>[
           Container(
-            width: 52,
-            height: 52,
+            width: 44,
+            height: 44,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: color,
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: palette.border, width: 3),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: palette.border, width: 1.5),
             ),
             child: Text(
               credential.primaryInitial,
-              style: theme.textTheme.titleLarge?.copyWith(
-                color: Colors.black,
-                fontWeight: FontWeight.w900,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: onColor,
+                fontWeight: FontWeight.w800,
               ),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,15 +56,15 @@ class CredentialTile extends StatelessWidget {
                   credential.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   credential.username.isEmpty
                       ? credential.category
-                      : credential.username,
+                      : '${credential.username} • ${credential.category}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall?.copyWith(
@@ -68,29 +72,29 @@ class CredentialTile extends StatelessWidget {
                   ),
                 ),
                 if (credential.tags.isNotEmpty) ...<Widget>[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
-                    runSpacing: 6,
+                    runSpacing: 4,
                     children: credential.tags.take(3).map((tag) {
                       return Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
-                          vertical: 3,
+                          vertical: 2,
                         ),
                         decoration: BoxDecoration(
                           color: palette.muted,
-                          borderRadius: BorderRadius.circular(5),
+                          borderRadius: BorderRadius.circular(999),
                           border: Border.all(
                             color: palette.border,
-                            width: 1.5,
+                            width: 1,
                           ),
                         ),
                         child: Text(
-                          tag.toUpperCase(),
+                          tag,
                           style: theme.textTheme.labelSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 0.4,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       );
@@ -100,12 +104,23 @@ class CredentialTile extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 10),
-          Icon(
-            Icons.arrow_forward,
-            color: palette.textPrimary,
-            size: 22,
-          ),
+          const SizedBox(width: 8),
+          if (onCopyPassword != null)
+            NeobrutalIconButton(
+              icon: Icons.copy_outlined,
+              tooltip: 'Salin password',
+              backgroundColor: palette.mintSoft,
+              foregroundColor: palette.textPrimary,
+              size: 36,
+              iconSize: 17,
+              onPressed: onCopyPassword,
+            )
+          else
+            Icon(
+              Icons.chevron_right_rounded,
+              color: palette.textPrimary,
+              size: 22,
+            ),
         ],
       ),
     );

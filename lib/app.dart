@@ -44,16 +44,19 @@ class _AppGate extends StatelessWidget {
       case AuthStatus.initializing:
         final palette = NeoPalette.of(context);
         return Scaffold(
-          body: Center(
-            child: NeobrutalContainer(
-              backgroundColor: palette.yellow,
-              padding: const EdgeInsets.all(22),
-              child: const SizedBox(
-                width: 32,
-                height: 32,
-                child: CircularProgressIndicator(
-                  strokeWidth: 4,
-                  color: Colors.black,
+          body: PastelScreenBackdrop(
+            child: Center(
+              child: NeobrutalContainer(
+                backgroundColor: palette.lavender,
+                borderRadius: 999,
+                padding: const EdgeInsets.all(22),
+                child: const SizedBox(
+                  width: 30,
+                  height: 30,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 3.5,
+                    color: Colors.black,
+                  ),
                 ),
               ),
             ),
@@ -152,9 +155,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    final palette = NeoPalette.of(context);
-
     return Scaffold(
+      extendBody: true,
       body: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (_) => _onUserInteraction(),
@@ -167,33 +169,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ],
         ),
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: palette.canvas,
-          border: Border(
-            top: BorderSide(color: palette.border, width: 3),
-          ),
-        ),
-        child: NavigationBar(
-          selectedIndex: _index,
-          onDestinationSelected: (value) => setState(() => _index = value),
-          destinations: const <NavigationDestination>[
-            NavigationDestination(
-              icon: Icon(Icons.shield_outlined),
-              selectedIcon: Icon(Icons.shield),
-              label: 'BRANKAS',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.auto_awesome_outlined),
-              selectedIcon: Icon(Icons.auto_awesome),
-              label: 'GENERATOR',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.settings_outlined),
-              selectedIcon: Icon(Icons.settings),
-              label: 'PENGATURAN',
-            ),
-          ],
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: PastelFloatingNavBar(
+          currentIndex: _index,
+          onChanged: (value) => setState(() => _index = value),
         ),
       ),
     );

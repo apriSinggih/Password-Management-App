@@ -7,6 +7,8 @@ import '../../../core/widgets/neobrutal.dart';
 import '../../../core/widgets/password_field.dart';
 import '../providers/auth_provider.dart';
 
+enum _UnlockMethod { password, biometric, totp }
+
 class LockScreen extends StatefulWidget {
   const LockScreen({super.key});
 
@@ -19,6 +21,7 @@ class _LockScreenState extends State<LockScreen> {
   final _totpController = TextEditingController();
   bool _loading = false;
   bool _biometricLoading = false;
+  _UnlockMethod _selectedMethod = _UnlockMethod.password;
 
   @override
   void dispose() {
@@ -58,7 +61,10 @@ class _LockScreenState extends State<LockScreen> {
   }
 
   Future<void> _unlockWithBiometrics() async {
-    setState(() => _biometricLoading = true);
+    setState(() {
+      _biometricLoading = true;
+      _selectedMethod = _UnlockMethod.biometric;
+    });
     final success = await context
         .read<AuthProvider>()
         .unlockWithBiometrics();
@@ -75,6 +81,12 @@ class _LockScreenState extends State<LockScreen> {
     );
   }
 
+  String _autoLockLabel(int seconds) {
+    if (seconds <= 0) return 'Manual';
+    if (seconds < 60) return 'Auto-Lock ${seconds}d';
+    return 'Auto-Lock ${seconds ~/ 60}m';
+  }
+
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
@@ -83,81 +95,205 @@ class _LockScreenState extends State<LockScreen> {
     final waitingTotp = auth.awaitingTotp;
 
     return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      NeobrutalContainer(
-                        backgroundColor: waitingTotp
-                            ? palette.cyan
-                            : palette.yellow,
-                        borderRadius: 16,
-                        padding: const EdgeInsets.all(16),
-                        child: Icon(
-                          waitingTotp
-                              ? Icons.security
-                              : Icons.lock_outline,
-                          size: 34,
-                          color: Colors.black,
-                        ),
+      body: PastelScreenBackdrop(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return Stack(
+              children: <Widget>[
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: (constraints.maxHeight * 0.28).clamp(180.0, 260.0),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: palette.sheetBg,
+                      borderRadius: const BorderRadius.vertical(
+                        top: Radius.circular(28),
                       ),
-                      const SizedBox(width: 16),
-                      Expanded(
+                      border: Border(
+                        top: BorderSide(color: palette.border, width: 1.5),
+                      ),
+                    ),
+                  ),
+                ),
+                SafeArea(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(18, 12, 18, 22),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 420),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: <Widget>[
-                            Text(
-                              'SECUREVAULT',
-                              style: theme.textTheme.labelMedium?.copyWith(
-                                letterSpacing: 2.4,
-                                fontWeight: FontWeight.w900,
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: <Widget>[
+                                PastelPillBadge(
+                                  label: waitingTotp
+                                      ? 'Verifikasi 2FA'
+                                      : 'Brankas Terkunci',
+                                  backgroundColor: palette.pink,
+                                ),
+                                PastelPillBadge(
+                                  label: _autoLockLabel(auth.autoLockSeconds),
+                                  backgroundColor: palette.card,
+                                  leading: Icon(
+                                    Icons.timer_outlined,
+                                    size: 14,
+                                    color: palette.textPrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            NeobrutalContainer(
+                              borderRadius: 24,
+                              padding: const EdgeInsets.fromLTRB(
+                                20,
+                                22,
+                                20,
+                                20,
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  Row(
+                                    children: <Widget>[
+                                      NeobrutalContainer(
+                                        backgroundColor: waitingTotp
+                                            ? palette.teal
+                                            : palette.yellow,
+                                        borderRadius: 999,
+                                        shadowOffset: const Offset(0, 2),
+                                        padding: const EdgeInsets.all(14),
+                                        child: Icon(
+                                          waitingTotp
+                                              ? Icons.security_rounded
+                                              : Icons.lock_outline_rounded,
+                                          size: 24,
+                                          color: palette.foregroundFor(
+                                            waitingTotp
+                                                ? palette.teal
+                                                : palette.yellow,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 14),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: <Widget>[
+                                            Text(
+                                              'SECUREVAULT',
+                                              style: theme.textTheme.labelSmall
+                                                  ?.copyWith(
+                                                    color:
+                                                        palette.textSecondary,
+                                                    letterSpacing: 1.6,
+                                                    fontWeight: FontWeight.w800,
+                                                  ),
+                                            ),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              waitingTotp
+                                                  ? 'Autentikasi dua faktor aktif'
+                                                  : 'Brankas lokal terenkripsi',
+                                              style: theme.textTheme.titleSmall,
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 20),
+                                  Text(
+                                    waitingTotp
+                                        ? 'Langkah terakhir,'
+                                        : 'Halo kembali,',
+                                    style: theme.textTheme.headlineMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w400,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    waitingTotp
+                                        ? 'Masukkan Kode 2FA'
+                                        : 'Buka Brankas Anda',
+                                    style: theme.textTheme.headlineMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    waitingTotp
+                                        ? 'Masukkan 6 digit kode dari aplikasi '
+                                              'authenticator Anda.'
+                                        : 'Masukkan master password atau pilih '
+                                              'metode buka cepat di bawah ini.',
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: palette.textSecondary,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 20),
+                                  if (waitingTotp)
+                                    _buildTotpForm(auth, theme, palette)
+                                  else
+                                    _buildPasswordForm(auth, theme, palette),
+                                ],
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              waitingTotp ? 'Verifikasi dua faktor' : 'Vault',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: palette.textSecondary,
+                            const SizedBox(height: 18),
+                            if (!waitingTotp)
+                              Row(
+                                children: <Widget>[
+                                  Expanded(
+                                    child: NeobrutalButton(
+                                      height: 46,
+                                      backgroundColor: palette.card,
+                                      icon: Icons.fingerprint_rounded,
+                                      loading: _biometricLoading,
+                                      label: 'Sidik Jari',
+                                      onPressed:
+                                          auth.biometricEnabled &&
+                                              auth.biometricAvailable
+                                          ? _unlockWithBiometrics
+                                          : () => _message(
+                                              'Biometrik belum diaktifkan '
+                                              'di Pengaturan',
+                                            ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: NeobrutalButton(
+                                      height: 46,
+                                      backgroundColor: palette.pink,
+                                      icon: Icons.shield_outlined,
+                                      label: 'Status 2FA',
+                                      onPressed: () => _message(
+                                        auth.totpEnabled
+                                            ? '2FA aktif — diminta setelah '
+                                                  'master password valid'
+                                            : '2FA belum aktif (atur di '
+                                                  'Pengaturan)',
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 30),
-                  Text(
-                    waitingTotp ? 'VERIFIKASI 2FA' : 'BRANKAS TERKUNCI',
-                    style: theme.textTheme.headlineLarge,
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    waitingTotp
-                        ? 'Masukkan 6 digit kode dari aplikasi authenticator Anda.'
-                        : 'Masukkan master password atau gunakan biometrik '
-                              'untuk membuka brankas.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: palette.textSecondary,
                     ),
                   ),
-                  const SizedBox(height: 26),
-                  NeobrutalContainer(
-                    padding: const EdgeInsets.all(18),
-                    child: waitingTotp
-                        ? _buildTotpForm(auth, theme, palette)
-                        : _buildPasswordForm(auth, theme, palette),
-                  ),
-                ],
-              ),
-            ),
-          ),
+                ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -168,26 +304,90 @@ class _LockScreenState extends State<LockScreen> {
     ThemeData theme,
     NeoPalette palette,
   ) {
+    final canBiometric = auth.biometricEnabled && auth.biometricAvailable;
+    final activeMethod = canBiometric &&
+            _selectedMethod == _UnlockMethod.biometric
+        ? _UnlockMethod.biometric
+        : _selectedMethod;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         PasswordField(
           controller: _passwordController,
-          label: 'MASTER PASSWORD',
+          label: 'Master Password',
           autofocus: true,
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _unlockWithPassword(),
         ),
+        const SizedBox(height: 16),
+        Text(
+          'Metode Buka Cepat',
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: palette.textSecondary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: <Widget>[
+            Expanded(
+              child: _MethodOptionCard(
+                label: 'Password',
+                icon: Icons.key_rounded,
+                badgeColor: palette.yellowSoft,
+                selected: activeMethod == _UnlockMethod.password,
+                onTap: () =>
+                    setState(() => _selectedMethod = _UnlockMethod.password),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _MethodOptionCard(
+                label: 'Biometrik',
+                icon: Icons.fingerprint_rounded,
+                badgeColor: palette.mintBanner,
+                selected: activeMethod == _UnlockMethod.biometric,
+                enabled: canBiometric,
+                onTap: canBiometric
+                    ? _unlockWithBiometrics
+                    : () => _message(
+                        'Aktifkan biometrik terlebih dahulu di Pengaturan',
+                      ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _MethodOptionCard(
+                label: 'Kode 2FA',
+                icon: Icons.shield_outlined,
+                badgeColor: palette.pinkSoft,
+                selected: activeMethod == _UnlockMethod.totp,
+                enabled: auth.totpEnabled,
+                onTap: () {
+                  setState(() => _selectedMethod = _UnlockMethod.totp);
+                  _message(
+                    auth.totpEnabled
+                        ? 'Masukkan master password dahulu untuk lanjut ke 2FA'
+                        : '2FA belum diaktifkan di Pengaturan',
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
         if (auth.errorMessage != null) ...<Widget>[
           const SizedBox(height: 14),
-          NeobrutalContainer(
-            backgroundColor: palette.coral,
+          Container(
             padding: const EdgeInsets.all(12),
-            shadowOffset: const Offset(3, 3),
+            decoration: BoxDecoration(
+              color: palette.pinkSoft,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: palette.border, width: 1.5),
+            ),
             child: Text(
               auth.errorMessage!,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: Colors.black,
+                color: palette.textPrimary,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -197,19 +397,9 @@ class _LockScreenState extends State<LockScreen> {
         NeobrutalButton(
           onPressed: _unlockWithPassword,
           loading: _loading,
-          icon: Icons.lock_open,
+          trailingIcon: Icons.arrow_forward_rounded,
           label: _loading ? 'Membuka...' : 'Buka Brankas',
         ),
-        if (auth.biometricEnabled && auth.biometricAvailable) ...<Widget>[
-          const SizedBox(height: 12),
-          NeobrutalButton(
-            onPressed: _unlockWithBiometrics,
-            loading: _biometricLoading,
-            icon: Icons.fingerprint,
-            backgroundColor: palette.card,
-            label: 'Buka dengan Biometrik',
-          ),
-        ],
       ],
     );
   }
@@ -233,11 +423,11 @@ class _LockScreenState extends State<LockScreen> {
           ],
           style: theme.textTheme.headlineSmall?.copyWith(
             letterSpacing: 10,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w800,
             fontFamily: 'JetBrainsMono',
           ),
           decoration: const InputDecoration(
-            labelText: 'KODE 2FA',
+            labelText: 'Kode 2FA',
             counterText: '',
             hintText: '000000',
           ),
@@ -245,14 +435,17 @@ class _LockScreenState extends State<LockScreen> {
         ),
         if (auth.errorMessage != null) ...<Widget>[
           const SizedBox(height: 14),
-          NeobrutalContainer(
-            backgroundColor: palette.coral,
+          Container(
             padding: const EdgeInsets.all(12),
-            shadowOffset: const Offset(3, 3),
+            decoration: BoxDecoration(
+              color: palette.pinkSoft,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: palette.border, width: 1.5),
+            ),
             child: Text(
               auth.errorMessage!,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: Colors.black,
+                color: palette.textPrimary,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -262,10 +455,10 @@ class _LockScreenState extends State<LockScreen> {
         NeobrutalButton(
           onPressed: _submitTotp,
           loading: _loading,
-          icon: Icons.verified_user_outlined,
+          trailingIcon: Icons.arrow_forward_rounded,
           label: _loading ? 'Memverifikasi...' : 'Verifikasi & Buka',
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 8),
         TextButton(
           onPressed: _loading
               ? null
@@ -276,6 +469,77 @@ class _LockScreenState extends State<LockScreen> {
           child: const Text('Kembali ke master password'),
         ),
       ],
+    );
+  }
+}
+
+class _MethodOptionCard extends StatelessWidget {
+  const _MethodOptionCard({
+    required this.label,
+    required this.icon,
+    required this.badgeColor,
+    required this.selected,
+    required this.onTap,
+    this.enabled = true,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color badgeColor;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = NeoPalette.of(context);
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: onTap,
+      child: Opacity(
+        opacity: enabled ? 1.0 : 0.6,
+        child: Container(
+          height: 92,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? palette.mintSoft : palette.card,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? palette.teal : palette.border,
+              width: selected ? 2 : 1.5,
+            ),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: badgeColor,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: palette.border, width: 1.2),
+                ),
+                child: Icon(
+                  icon,
+                  size: 18,
+                  color: palette.foregroundFor(badgeColor),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: palette.textPrimary,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -5,7 +5,6 @@ import '../../../core/theme/neo_palette.dart';
 import '../../../core/utils/clipboard_helper.dart';
 import '../../../core/utils/password_generator.dart';
 import '../../../core/widgets/neobrutal.dart';
-import '../../../core/widgets/strength_meter.dart';
 import '../../settings/providers/settings_provider.dart';
 
 class GeneratorScreen extends StatefulWidget {
@@ -65,175 +64,265 @@ class _GeneratorScreenState extends State<GeneratorScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = NeoPalette.of(context);
+    final strength = PasswordGenerator.analyze(_password);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('GENERATOR')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-        children: <Widget>[
-          NeobrutalContainer(
-            backgroundColor: palette.purple,
-            padding: const EdgeInsets.all(20),
-            borderRadius: 16,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text(
-                  'PASSWORD BARU',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: Colors.white,
-                    letterSpacing: 1.6,
-                    fontWeight: FontWeight.w900,
+      body: PastelScreenBackdrop(
+        child: SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 116),
+            children: <Widget>[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  Text(
+                    'Generator',
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                SelectableText(
-                  _password,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: Colors.white,
-                    fontFamily: 'JetBrainsMono',
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: NeobrutalButton(
-                        onPressed: _copy,
-                        icon: Icons.copy_outlined,
-                        height: 48,
-                        label: 'Salin',
+                  PastelPillBadge(
+                    label: 'CSPRNG Lokal',
+                    backgroundColor: palette.card,
+                    leading: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: palette.teal,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: palette.border, width: 1),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    NeobrutalIconButton(
-                      icon: Icons.refresh,
-                      tooltip: 'Acak ulang',
-                      size: 48,
-                      onPressed: _regenerate,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              NeobrutalContainer(
+                backgroundColor: palette.lavenderSoft,
+                padding: const EdgeInsets.all(16),
+                borderRadius: 22,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: <Widget>[
+                        PastelPillBadge(
+                          label:
+                              '${strength.label.toUpperCase()} • '
+                              '${strength.entropyBits.toStringAsFixed(0)} BIT',
+                          backgroundColor: strength.score >= 3
+                              ? palette.mint
+                              : strength.score == 2
+                              ? palette.yellow
+                              : palette.pink,
+                          elevated: false,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                        ),
+                        Text(
+                          '$_length karakter',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: palette.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 14,
+                      ),
+                      decoration: BoxDecoration(
+                        color: palette.inputFill,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: palette.border, width: 1.5),
+                      ),
+                      child: SelectableText(
+                        _password,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontFamily: 'JetBrainsMono',
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: NeobrutalButton(
+                            onPressed: _copy,
+                            backgroundColor: palette.teal,
+                            icon: Icons.copy_outlined,
+                            height: 46,
+                            label: 'Salin Password',
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        NeobrutalIconButton(
+                          icon: Icons.refresh_rounded,
+                          tooltip: 'Acak ulang',
+                          size: 46,
+                          iconSize: 22,
+                          onPressed: _regenerate,
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
-          NeobrutalContainer(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                StrengthMeter(password: _password),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              ),
+              const SizedBox(height: 16),
+              NeobrutalContainer(
+                borderRadius: 20,
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(
-                      'PANJANG PASSWORD',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.8,
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: <Widget>[
+                        Text(
+                          'Panjang Password',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        PastelPillBadge(
+                          label: '$_length Karakter',
+                          backgroundColor: palette.pink,
+                          elevated: false,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
+                        ),
+                      ],
                     ),
-                    Text(
-                      '$_length KARAKTER',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: palette.textSecondary,
-                        fontFamily: 'JetBrainsMono',
+                    const SizedBox(height: 6),
+                    Slider(
+                      value: _length.toDouble(),
+                      min: 8,
+                      max: 64,
+                      divisions: 56,
+                      label: '$_length',
+                      onChanged: (value) =>
+                          setState(() => _length = value.round()),
+                      onChangeEnd: (_) => _regenerate(),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: <Widget>[
+                          Text(
+                            '8',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontFamily: 'JetBrainsMono',
+                              color: palette.textSecondary,
+                            ),
+                          ),
+                          Text(
+                            '32',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontFamily: 'JetBrainsMono',
+                              color: palette.textSecondary,
+                            ),
+                          ),
+                          Text(
+                            '64',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontFamily: 'JetBrainsMono',
+                              color: palette.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
-                Slider(
-                  value: _length.toDouble(),
-                  min: 8,
-                  max: 64,
-                  divisions: 56,
-                  label: '$_length',
-                  onChanged: (value) =>
-                      setState(() => _length = value.round()),
-                  onChangeEnd: (_) => _regenerate(),
+              ),
+              const SizedBox(height: 16),
+              NeobrutalContainer(
+                padding: EdgeInsets.zero,
+                borderRadius: 20,
+                child: Column(
+                  children: <Widget>[
+                    _OptionTile(
+                      value: _uppercase,
+                      title: 'Huruf Kapital (A-Z)',
+                      subtitle: '26 karakter',
+                      codeBadge: 'AZ',
+                      chipColor: palette.mintSoft,
+                      onChange: _activePools == 1 && _uppercase
+                          ? null
+                          : (value) {
+                              setState(() => _uppercase = value);
+                              _regenerate();
+                            },
+                    ),
+                    const Divider(height: 1),
+                    _OptionTile(
+                      value: _lowercase,
+                      title: 'Huruf Kecil (a-z)',
+                      subtitle: '26 karakter',
+                      codeBadge: 'az',
+                      chipColor: palette.lavenderSoft,
+                      onChange: _activePools == 1 && _lowercase
+                          ? null
+                          : (value) {
+                              setState(() => _lowercase = value);
+                              _regenerate();
+                            },
+                    ),
+                    const Divider(height: 1),
+                    _OptionTile(
+                      value: _digits,
+                      title: 'Angka (0-9)',
+                      subtitle: '10 karakter',
+                      codeBadge: '09',
+                      chipColor: palette.yellowSoft,
+                      onChange: _activePools == 1 && _digits
+                          ? null
+                          : (value) {
+                              setState(() => _digits = value);
+                              _regenerate();
+                            },
+                    ),
+                    const Divider(height: 1),
+                    _OptionTile(
+                      value: _symbols,
+                      title: 'Simbol (!@#\$)',
+                      subtitle: 'Karakter khusus',
+                      codeBadge: '!#',
+                      chipColor: palette.pinkSoft,
+                      onChange: _activePools == 1 && _symbols
+                          ? null
+                          : (value) {
+                              setState(() => _symbols = value);
+                              _regenerate();
+                            },
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Dibuat 100% lokal di perangkat tanpa mengirim data ke server.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: palette.textSecondary,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
           ),
-          const SizedBox(height: 18),
-          NeobrutalContainer(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: <Widget>[
-                _OptionTile(
-                  value: _uppercase,
-                  title: 'Huruf kapital (A-Z)',
-                  subtitle: '26 karakter',
-                  icon: Icons.text_fields,
-                  onChange: _activePools == 1 && _uppercase
-                      ? null
-                      : (value) {
-                          setState(() => _uppercase = value);
-                          _regenerate();
-                        },
-                ),
-                const Divider(height: 2),
-                _OptionTile(
-                  value: _lowercase,
-                  title: 'Huruf kecil (a-z)',
-                  subtitle: '26 karakter',
-                  icon: Icons.text_format,
-                  onChange: _activePools == 1 && _lowercase
-                      ? null
-                      : (value) {
-                          setState(() => _lowercase = value);
-                          _regenerate();
-                        },
-                ),
-                const Divider(height: 2),
-                _OptionTile(
-                  value: _digits,
-                  title: 'Angka (0-9)',
-                  subtitle: '10 karakter',
-                  icon: Icons.pin_outlined,
-                  onChange: _activePools == 1 && _digits
-                      ? null
-                      : (value) {
-                          setState(() => _digits = value);
-                          _regenerate();
-                        },
-                ),
-                const Divider(height: 2),
-                _OptionTile(
-                  value: _symbols,
-                  title: 'Simbol (!@#\$)',
-                  subtitle: 'Karakter khusus',
-                  icon: Icons.data_object,
-                  onChange: _activePools == 1 && _symbols
-                      ? null
-                      : (value) {
-                          setState(() => _symbols = value);
-                          _regenerate();
-                        },
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 22),
-          NeobrutalButton(
-            onPressed: _regenerate,
-            icon: Icons.auto_awesome,
-            label: 'Buat Password Baru',
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Password dibuat sepenuhnya di perangkat menggunakan generator '
-            'acak kriptografis. Tidak ada data yang dikirim ke server.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: palette.textSecondary,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -244,14 +333,16 @@ class _OptionTile extends StatelessWidget {
     required this.value,
     required this.title,
     required this.subtitle,
-    required this.icon,
+    required this.codeBadge,
+    required this.chipColor,
     required this.onChange,
   });
 
   final bool value;
   final String title;
   final String subtitle;
-  final IconData icon;
+  final String codeBadge;
+  final Color chipColor;
   final ValueChanged<bool>? onChange;
 
   @override
@@ -263,25 +354,32 @@ class _OptionTile extends StatelessWidget {
       title: Text(
         title,
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w700,
         ),
       ),
       subtitle: Text(
         subtitle,
         style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          fontSize: 11,
           color: palette.textSecondary,
         ),
       ),
       secondary: Container(
-        width: 38,
-        height: 38,
+        width: 36,
+        height: 36,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: palette.muted,
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: palette.border, width: 2),
+          color: chipColor,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: palette.border, width: 1.3),
         ),
-        child: Icon(icon, size: 19, color: palette.textPrimary),
+        child: Text(
+          codeBadge,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            fontFamily: 'JetBrainsMono',
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
     );
   }

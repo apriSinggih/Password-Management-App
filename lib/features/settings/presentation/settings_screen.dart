@@ -7,8 +7,8 @@ import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/constants/app_constants.dart';
-import '../../../core/theme/neo_palette.dart';
 import '../../../core/security/totp_service.dart';
+import '../../../core/theme/neo_palette.dart';
 import '../../../core/widgets/neobrutal.dart';
 import '../../../core/widgets/password_field.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -88,8 +88,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       : Icons.radio_button_unchecked,
                   size: 20,
                   color: selected
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                      ? NeoPalette.of(context).teal
+                      : NeoPalette.of(context).textSecondary,
                 ),
                 const SizedBox(width: 12),
                 Expanded(child: Text(entry.value)),
@@ -143,7 +143,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('BATAL'),
+            child: const Text('Batal'),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
@@ -324,181 +324,263 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final auth = context.watch<AuthProvider>();
     final settings = context.watch<SettingsProvider>();
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final palette = NeoPalette.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('PENGATURAN')),
-      body: Stack(
-        children: <Widget>[
-          ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      body: PastelScreenBackdrop(
+        child: SafeArea(
+          bottom: false,
+          child: Stack(
             children: <Widget>[
-              _SettingsCard(
-                title: 'Keamanan',
+              ListView(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 116),
                 children: <Widget>[
-                  ListTile(
-                    leading: const Icon(Icons.timer_outlined),
-                    title: const Text('Auto-lock'),
-                    subtitle: Text(
-                      AppConstants.autoLockOptions[auth.autoLockSeconds] ??
-                          '${auth.autoLockSeconds} detik',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: _pickAutoLock,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      Text(
+                        'Pengaturan',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      PastelPillBadge(
+                        label: 'v1.1.1',
+                        backgroundColor: palette.yellow,
+                      ),
+                    ],
                   ),
-                  SwitchListTile(
-                    secondary: const Icon(Icons.fingerprint),
-                    title: const Text('Autentikasi biometrik'),
-                    subtitle: Text(
-                      auth.biometricAvailable
-                          ? 'Gunakan sidik jari / wajah untuk membuka brankas'
-                          : 'Tidak tersedia di perangkat ini',
-                    ),
-                    value: auth.biometricEnabled,
-                    onChanged: auth.biometricAvailable
-                        ? _toggleBiometric
-                        : null,
+                  const SizedBox(height: 16),
+                  _SettingsCard(
+                    title: 'KEAMANAN',
+                    children: <Widget>[
+                      ListTile(
+                        leading: _SettingsIconChip(
+                          icon: Icons.timer_outlined,
+                          color: palette.mintSoft,
+                        ),
+                        title: const Text('Auto-lock'),
+                        subtitle: Text(
+                          AppConstants.autoLockOptions[auth.autoLockSeconds] ??
+                              '${auth.autoLockSeconds} detik',
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: _pickAutoLock,
+                      ),
+                      SwitchListTile(
+                        secondary: _SettingsIconChip(
+                          icon: Icons.fingerprint_rounded,
+                          color: palette.lavenderSoft,
+                        ),
+                        title: const Text('Autentikasi Biometrik'),
+                        subtitle: Text(
+                          auth.biometricAvailable
+                              ? 'Sidik jari / Face ID'
+                              : 'Tidak tersedia di perangkat ini',
+                        ),
+                        value: auth.biometricEnabled,
+                        onChanged: auth.biometricAvailable
+                            ? _toggleBiometric
+                            : null,
+                      ),
+                      SwitchListTile(
+                        secondary: _SettingsIconChip(
+                          icon: Icons.shield_outlined,
+                          color: palette.yellowSoft,
+                        ),
+                        title: const Text('Autentikasi 2FA (TOTP)'),
+                        subtitle: const Text(
+                          'Kode 6 digit dari authenticator',
+                        ),
+                        value: auth.totpEnabled,
+                        onChanged: auth.isUnlocked
+                            ? (value) {
+                                if (value) {
+                                  _enableTotp();
+                                } else {
+                                  _disableTotp();
+                                }
+                              }
+                            : null,
+                      ),
+                      ListTile(
+                        leading: _SettingsIconChip(
+                          icon: Icons.key_outlined,
+                          color: palette.mintBanner,
+                        ),
+                        title: const Text('Ganti Master Password'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: _changeMasterPassword,
+                      ),
+                      ListTile(
+                        leading: _SettingsIconChip(
+                          icon: Icons.lock_outline_rounded,
+                          color: palette.pinkSoft,
+                        ),
+                        title: const Text('Kunci Brankas Sekarang'),
+                        trailing: PastelPillBadge(
+                          label: 'Kunci',
+                          backgroundColor: palette.pink,
+                          elevated: false,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
+                        ),
+                        onTap: auth.lock,
+                      ),
+                    ],
                   ),
-                  SwitchListTile(
-                    secondary: const Icon(Icons.security),
-                    title: const Text('Autentikasi dua faktor (2FA)'),
-                    subtitle: const Text(
-                      'Minta kode TOTP dari aplikasi authenticator',
-                    ),
-                    value: auth.totpEnabled,
-                    onChanged: auth.isUnlocked
-                        ? (value) {
-                            if (value) {
-                              _enableTotp();
-                            } else {
-                              _disableTotp();
-                            }
-                          }
-                        : null,
+                  _SettingsCard(
+                    title: 'CLIPBOARD & BACKUP',
+                    children: <Widget>[
+                      ListTile(
+                        leading: _SettingsIconChip(
+                          icon: Icons.content_paste_off_outlined,
+                          color: palette.mintSoft,
+                        ),
+                        title: const Text('Bersihkan Clipboard Otomatis'),
+                        subtitle: Text(
+                          AppConstants.clipboardOptions[settings
+                                  .clipboardSeconds] ??
+                              '${settings.clipboardSeconds} detik',
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: _pickClipboard,
+                      ),
+                      ListTile(
+                        leading: _SettingsIconChip(
+                          icon: Icons.upload_file_outlined,
+                          color: palette.lavenderSoft,
+                        ),
+                        title: const Text('Ekspor Backup Terenkripsi'),
+                        subtitle: const Text('Format file .svbackup'),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: _busy ? null : _exportBackup,
+                      ),
+                      ListTile(
+                        leading: _SettingsIconChip(
+                          icon: Icons.download_outlined,
+                          color: palette.yellowSoft,
+                        ),
+                        title: const Text('Impor Backup'),
+                        subtitle: const Text(
+                          'Pulihkan kredensial dari file .svbackup',
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: _busy ? null : _importBackup,
+                      ),
+                      ListTile(
+                        leading: _SettingsIconChip(
+                          icon: Icons.data_object_rounded,
+                          color: palette.pinkSoft,
+                        ),
+                        title: const Text('Impor dari File JSON'),
+                        subtitle: const Text(
+                          'Tambahkan banyak kredensial dari file .json',
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: _busy ? null : _importJson,
+                      ),
+                    ],
                   ),
-                  ListTile(
-                    leading: const Icon(Icons.password_outlined),
-                    title: const Text('Ganti master password'),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: _changeMasterPassword,
+                  _SettingsCard(
+                    title: 'TENTANG',
+                    children: <Widget>[
+                      ListTile(
+                        leading: _SettingsIconChip(
+                          icon: Icons.verified_user_outlined,
+                          color: palette.mintSoft,
+                        ),
+                        title: const Text(AppConstants.appName),
+                        subtitle: const Text('Versi 1.1.1'),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                        child: Text(
+                          'Semua data dienkripsi di perangkat dengan '
+                          'AES-256-GCM. Kunci diturunkan dari master password '
+                          'menggunakan PBKDF2-HMAC-SHA256 '
+                          '(${AppConstants.pbkdf2Iterations} iterasi). '
+                          'Tidak ada master password atau data yang dikirim ke '
+                          'server.',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: palette.textSecondary,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  ListTile(
-                    leading: const Icon(Icons.lock_outline),
-                    title: const Text('Kunci brankas sekarang'),
-                    onTap: auth.lock,
-                  ),
-                ],
-              ),
-              _SettingsCard(
-                title: 'Clipboard',
-                children: <Widget>[
-                  ListTile(
-                    leading: const Icon(Icons.content_paste_off_outlined),
-                    title: const Text('Bersihkan clipboard otomatis'),
-                    subtitle: Text(
-                      AppConstants.clipboardOptions[settings
-                              .clipboardSeconds] ??
-                          '${settings.clipboardSeconds} detik',
-                    ),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: _pickClipboard,
-                  ),
-                ],
-              ),
-              _SettingsCard(
-                title: 'Data & Backup',
-                children: <Widget>[
-                  ListTile(
-                    leading: const Icon(Icons.upload_file_outlined),
-                    title: const Text('Ekspor backup terenkripsi'),
-                    subtitle: const Text(
-                      'Bagikan file backup yang dilindungi master password',
-                    ),
-                    onTap: _busy ? null : _exportBackup,
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.download_outlined),
-                    title: const Text('Impor backup'),
-                    subtitle: const Text(
-                      'Pulihkan kredensial dari file backup SecureVault',
-                    ),
-                    onTap: _busy ? null : _importBackup,
-                  ),
-                  ListTile(
-                    leading: const Icon(Icons.data_object),
-                    title: const Text('Impor dari file JSON'),
-                    subtitle: const Text(
-                      'Tambahkan banyak kredensial dari file JSON teks biasa',
-                    ),
-                    onTap: _busy ? null : _importJson,
-                  ),
-                ],
-              ),
-              _SettingsCard(
-                title: 'Tentang',
-                children: <Widget>[
-                  ListTile(
-                    leading: const Icon(Icons.shield_outlined),
-                    title: const Text(AppConstants.appName),
-                    subtitle: const Text('Versi 1.1.1'),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  const SizedBox(height: 4),
+                  Center(
                     child: Text(
-                      'Semua data dienkripsi di perangkat dengan '
-                      'AES-256-GCM. Kunci diturunkan dari master password '
-                      'menggunakan PBKDF2-HMAC-SHA256 '
-                      '(${AppConstants.pbkdf2Iterations} iterasi). '
-                      'Tidak ada master password atau data yang dikirim ke '
-                      'server.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        height: 1.5,
+                      'Offline-first • Zero-knowledge • AES-256-GCM',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: palette.textSecondary,
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              Center(
-                child: Text(
-                  'Offline-first • Zero-knowledge • AES-256',
-                  style: theme.textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (_busy)
-            Positioned.fill(
-              child: ColoredBox(
-                color: Colors.black45,
-                child: Center(
-                  child: NeobrutalContainer(
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 3),
+              if (_busy)
+                Positioned.fill(
+                  child: ColoredBox(
+                    color: Colors.black45,
+                    child: Center(
+                      child: NeobrutalContainer(
+                        borderRadius: 20,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 3),
+                            ),
+                            const SizedBox(width: 14),
+                            Text(
+                              'Memproses...',
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 14),
-                        Text(
-                          'MEMPROSES...',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ),
-        ],
+            ],
+          ),
+        ),
       ),
+    );
+  }
+}
+
+class _SettingsIconChip extends StatelessWidget {
+  const _SettingsIconChip({
+    required this.icon,
+    required this.color,
+  });
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = NeoPalette.of(context);
+    return Container(
+      width: 36,
+      height: 36,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: palette.border, width: 1.3),
+      ),
+      child: Icon(icon, size: 18, color: palette.textPrimary),
     );
   }
 }
@@ -517,44 +599,29 @@ class _SettingsCard extends StatelessWidget {
     for (var i = 0; i < children.length; i++) {
       items.add(children[i]);
       if (i != children.length - 1) {
-        items.add(const Divider(height: 2, indent: 16, endIndent: 16));
+        items.add(const Divider(height: 1, indent: 16, endIndent: 16));
       }
     }
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 22),
+      padding: const EdgeInsets.only(bottom: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.only(left: 2, bottom: 10),
-            child: Row(
-              children: <Widget>[
-                Container(
-                  width: 6,
-                  height: 18,
-                  decoration: BoxDecoration(
-                    color: palette.purple,
-                    border: Border.all(
-                      color: palette.border,
-                      width: 1.5,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  title.toUpperCase(),
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    letterSpacing: 1.4,
-                    fontWeight: FontWeight.w900,
-                    color: palette.textPrimary,
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.only(left: 2, bottom: 8),
+            child: Text(
+              title,
+              style: theme.textTheme.labelSmall?.copyWith(
+                letterSpacing: 0.8,
+                fontWeight: FontWeight.w800,
+                color: palette.textPrimary,
+              ),
             ),
           ),
           NeobrutalContainer(
             padding: EdgeInsets.zero,
+            borderRadius: 20,
             child: Column(children: items),
           ),
         ],
@@ -631,6 +698,7 @@ class _TotpSetupDialogState extends State<_TotpSetupDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = NeoPalette.of(context);
 
     return AlertDialog(
       title: const Text('Aktifkan 2FA'),
@@ -649,16 +717,17 @@ class _TotpSetupDialogState extends State<_TotpSetupDialog> {
               ),
               const SizedBox(height: 16),
               NeobrutalContainer(
-                backgroundColor: NeoPalette.of(context).muted,
+                backgroundColor: palette.lavenderSoft,
                 padding: const EdgeInsets.all(14),
-                shadowOffset: const Offset(3, 3),
+                shadowOffset: const Offset(0, 2),
+                borderRadius: 16,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
                       'SECRET KEY',
                       style: theme.textTheme.labelSmall?.copyWith(
-                        color: NeoPalette.of(context).textSecondary,
+                        color: palette.textSecondary,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.8,
                       ),
@@ -706,7 +775,7 @@ class _TotpSetupDialogState extends State<_TotpSetupDialog> {
                 style: theme.textTheme.titleLarge?.copyWith(
                   letterSpacing: 8,
                   fontFamily: 'JetBrainsMono',
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w800,
                 ),
                 decoration: const InputDecoration(
                   labelText: 'Kode verifikasi',
@@ -736,7 +805,7 @@ class _TotpSetupDialogState extends State<_TotpSetupDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: _loading ? null : () => Navigator.of(context).pop(false),
-          child: const Text('BATAL'),
+          child: const Text('Batal'),
         ),
         FilledButton(
           onPressed: _loading ? null : _submit,
@@ -785,8 +854,11 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
       return;
     }
     if (next.length < AppConstants.minMasterPasswordLength) {
-      setState(() => _error = 'Master password baru minimal '
-          '${AppConstants.minMasterPasswordLength} karakter');
+      setState(
+        () => _error =
+            'Master password baru minimal '
+            '${AppConstants.minMasterPasswordLength} karakter',
+      );
       return;
     }
     if (next != _confirmController.text) {
@@ -858,7 +930,7 @@ class _ChangePasswordDialogState extends State<_ChangePasswordDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: _loading ? null : () => Navigator.of(context).pop(false),
-          child: const Text('BATAL'),
+          child: const Text('Batal'),
         ),
         FilledButton(
           onPressed: _loading ? null : _submit,
@@ -909,8 +981,7 @@ class _PasswordPromptDialogState extends State<_PasswordPromptDialog> {
               label: 'Master password backup',
               autofocus: true,
               textInputAction: TextInputAction.done,
-              onSubmitted: (value) =>
-                  Navigator.of(context).pop(value),
+              onSubmitted: (value) => Navigator.of(context).pop(value),
             ),
           ],
         ),
@@ -918,12 +989,11 @@ class _PasswordPromptDialogState extends State<_PasswordPromptDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('BATAL'),
+          child: const Text('Batal'),
         ),
         FilledButton(
-          onPressed: () =>
-              Navigator.of(context).pop(_controller.text),
-          child: const Text('IMPOR'),
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: const Text('Impor'),
         ),
       ],
     );
@@ -1001,7 +1071,8 @@ class _JsonImportPreviewDialog extends StatelessWidget {
                 NeobrutalContainer(
                   backgroundColor: palette.muted,
                   padding: const EdgeInsets.all(12),
-                  shadowOffset: const Offset(2, 2),
+                  shadowOffset: const Offset(0, 2),
+                  borderRadius: 14,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
@@ -1036,11 +1107,11 @@ class _JsonImportPreviewDialog extends StatelessWidget {
       actions: <Widget>[
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('BATAL'),
+          child: const Text('Batal'),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(true),
-          child: Text('IMPOR ${result.credentials.length}'),
+          child: Text('Impor ${result.credentials.length}'),
         ),
       ],
     );

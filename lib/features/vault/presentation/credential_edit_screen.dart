@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/constants/categories.dart';
 import '../../../core/theme/neo_palette.dart';
-import '../../../core/widgets/neobrutal.dart';
 import '../../../core/utils/password_generator.dart';
+import '../../../core/widgets/neobrutal.dart';
 import '../../../core/widgets/password_field.dart';
 import '../../../core/widgets/strength_meter.dart';
 import '../domain/credential.dart';
@@ -107,185 +107,284 @@ class _CredentialEditScreenState extends State<CredentialEditScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = NeoPalette.of(context);
+    final password = _passwordController.text;
+    final isStrong =
+        password.isNotEmpty && PasswordGenerator.analyze(password).score >= 3;
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.isEditing ? 'EDIT KREDENSIAL' : 'KREDENSIAL BARU',
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: _saving ? null : _save,
-            child: const Text('SIMPAN'),
-          ),
-        ],
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-          children: <Widget>[
-            _SectionLabel('Informasi Akun'),
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: _nameController,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Nama Layanan / Aplikasi',
-                prefixIcon: Icon(Icons.apps),
-              ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Nama layanan wajib diisi';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _usernameController,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Username / Email',
-                prefixIcon: Icon(Icons.person_outline),
-              ),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _category,
-              decoration: const InputDecoration(
-                labelText: 'Kategori',
-                prefixIcon: Icon(Icons.category_outlined),
-              ),
-              items: VaultCategories.values.map((category) {
-                return DropdownMenuItem<String>(
-                  value: category,
-                  child: Row(
-                    children: <Widget>[
-                      Icon(
-                        CategoryStyle.iconFor(category),
-                        size: 18,
-                        color: CategoryStyle.colorFor(category),
+      body: PastelScreenBackdrop(
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: <Widget>[
+                    const PastelBackButton(),
+                    Text(
+                      widget.isEditing ? 'Edit Kredensial' : 'Kredensial Baru',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
                       ),
-                      const SizedBox(width: 10),
-                      Text(category),
+                    ),
+                    PastelPillBadge(
+                      label: _saving ? '...' : 'Simpan',
+                      backgroundColor: palette.lavender,
+                      onTap: _saving ? null : _save,
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Form(
+                  key: _formKey,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                    children: <Widget>[
+                      NeobrutalContainer(
+                        borderRadius: 20,
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Text(
+                              'INFORMASI AKUN',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: _nameController,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                labelText: 'Nama Layanan / Aplikasi',
+                                prefixIcon: Icon(Icons.apps_rounded, size: 20),
+                              ),
+                              validator: (value) {
+                                if (value == null || value.trim().isEmpty) {
+                                  return 'Nama layanan wajib diisi';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: _usernameController,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                labelText: 'Username / Email',
+                                prefixIcon: Icon(
+                                  Icons.person_outline_rounded,
+                                  size: 20,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              'Kategori',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: palette.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: VaultCategories.values.map((category) {
+                                final selected = _category == category;
+                                return InkWell(
+                                  borderRadius: BorderRadius.circular(999),
+                                  onTap: () =>
+                                      setState(() => _category = category),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 7,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: selected
+                                          ? palette.mintSoft
+                                          : palette.card,
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: selected
+                                            ? palette.teal
+                                            : palette.border,
+                                        width: selected ? 1.8 : 1.3,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: <Widget>[
+                                        Icon(
+                                          CategoryStyle.iconFor(category),
+                                          size: 14,
+                                          color: palette.textPrimary,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          category,
+                                          style: theme.textTheme.labelSmall
+                                              ?.copyWith(
+                                                fontWeight: selected
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w600,
+                                              ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      NeobrutalContainer(
+                        borderRadius: 20,
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            Text(
+                              'KEAMANAN & DETAIL LAINNYA',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            PasswordField(
+                              controller: _passwordController,
+                              showVerifiedBadge: isStrong,
+                              onChanged: (_) => setState(() {}),
+                              textInputAction: TextInputAction.next,
+                              validator: (value) {
+                                if (value == null || value.isEmpty) {
+                                  return 'Password wajib diisi';
+                                }
+                                return null;
+                              },
+                            ),
+                            if (password.isNotEmpty) ...<Widget>[
+                              const SizedBox(height: 10),
+                              StrengthMeter(password: password),
+                            ],
+                            const SizedBox(height: 12),
+                            NeobrutalButton(
+                              height: 44,
+                              onPressed: _openGenerator,
+                              icon: Icons.auto_awesome_rounded,
+                              backgroundColor: palette.lavenderSoft,
+                              foregroundColor: palette.textPrimary,
+                              label: 'Acak Password Kuat',
+                            ),
+                            const SizedBox(height: 14),
+                            TextFormField(
+                              controller: _urlController,
+                              keyboardType: TextInputType.url,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                labelText: 'URL / Situs Web',
+                                hintText: 'https://contoh.com',
+                                prefixIcon: Icon(Icons.link_rounded, size: 20),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: _tagsController,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(
+                                labelText: 'Tag',
+                                hintText: 'kerja, penting, pribadi',
+                                helperText: 'Pisahkan beberapa tag dengan koma',
+                                prefixIcon: Icon(Icons.sell_outlined, size: 20),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            TextFormField(
+                              controller: _notesController,
+                              maxLines: 3,
+                              decoration: InputDecoration(
+                                labelText: 'Catatan tambahan',
+                                alignLabelWithHint: true,
+                                prefixIcon: const Icon(
+                                  Icons.notes_rounded,
+                                  size: 20,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                  borderSide: BorderSide(
+                                    color: palette.border,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                  borderSide: BorderSide(
+                                    color: palette.border,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                  borderSide: BorderSide(
+                                    color: palette.teal,
+                                    width: 2,
+                                  ),
+                                ),
+                                errorBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                  borderSide: BorderSide(
+                                    color: palette.pink,
+                                    width: 2,
+                                  ),
+                                ),
+                                focusedErrorBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                  borderSide: BorderSide(
+                                    color: palette.pink,
+                                    width: 2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      NeobrutalButton(
+                        onPressed: _saving ? null : _save,
+                        loading: _saving,
+                        trailingIcon: Icons.arrow_forward_rounded,
+                        label: _saving ? 'Menyimpan...' : 'Simpan Kredensial',
+                      ),
+                      if (widget.isEditing) ...<Widget>[
+                        const SizedBox(height: 14),
+                        Text(
+                          'Riwayat password lama akan disimpan otomatis saat '
+                          'password diubah (maksimal '
+                          '${AppConstants.maxHistoryEntries} entri).',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: palette.textSecondary,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
                     ],
                   ),
-                );
-              }).toList(),
-              onChanged: (value) {
-                if (value != null) setState(() => _category = value);
-              },
-            ),
-            const SizedBox(height: 24),
-            _SectionLabel('Keamanan'),
-            const SizedBox(height: 10),
-            PasswordField(
-              controller: _passwordController,
-              onChanged: (_) => setState(() {}),
-              textInputAction: TextInputAction.next,
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return 'Password wajib diisi';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 10),
-            StrengthMeter(password: _passwordController.text),
-            const SizedBox(height: 10),
-            NeobrutalButton(
-              onPressed: _openGenerator,
-              icon: Icons.auto_awesome,
-              backgroundColor: NeoPalette.of(context).card,
-              label: 'Buat Password Kuat',
-            ),
-            const SizedBox(height: 24),
-            _SectionLabel('Detail Lainnya'),
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: _urlController,
-              keyboardType: TextInputType.url,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'URL / Situs Web',
-                hintText: 'https://contoh.com',
-                prefixIcon: Icon(Icons.link),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _tagsController,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Tag',
-                hintText: 'kerja, penting, pribadi',
-                helperText: 'Pisahkan beberapa tag dengan koma',
-                prefixIcon: Icon(Icons.sell_outlined),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _notesController,
-              maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'Catatan tambahan',
-                alignLabelWithHint: true,
-                prefixIcon: Icon(Icons.notes),
-              ),
-            ),
-            const SizedBox(height: 28),
-            NeobrutalButton(
-              onPressed: _save,
-              loading: _saving,
-              icon: Icons.save_outlined,
-              label: _saving ? 'Menyimpan...' : 'Simpan Kredensial',
-            ),
-            if (widget.isEditing) ...<Widget>[
-              const SizedBox(height: 16),
-              Text(
-                'Riwayat password lama akan disimpan otomatis saat password '
-                'diubah (maksimal ${AppConstants.maxHistoryEntries} entri).',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
-          ],
+          ),
         ),
       ),
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = NeoPalette.of(context);
-    return Row(
-      children: <Widget>[
-        Container(
-          width: 6,
-          height: 18,
-          decoration: BoxDecoration(
-            color: palette.purple,
-            border: Border.all(color: palette.border, width: 1.5),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          text.toUpperCase(),
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            letterSpacing: 1.4,
-            fontWeight: FontWeight.w900,
-            color: palette.textPrimary,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -334,6 +433,7 @@ class _GeneratorDialogState extends State<_GeneratorDialog> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final palette = NeoPalette.of(context);
 
     return AlertDialog(
       title: const Text('Password Generator'),
@@ -345,9 +445,10 @@ class _GeneratorDialogState extends State<_GeneratorDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               NeobrutalContainer(
-                backgroundColor: NeoPalette.of(context).muted,
+                backgroundColor: palette.lavenderSoft,
                 padding: const EdgeInsets.all(14),
-                shadowOffset: const Offset(3, 3),
+                shadowOffset: const Offset(0, 2),
+                borderRadius: 16,
                 child: SelectableText(
                   _password,
                   style: theme.textTheme.titleMedium?.copyWith(
@@ -364,7 +465,15 @@ class _GeneratorDialogState extends State<_GeneratorDialog> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: <Widget>[
                   const Text('Panjang'),
-                  Text('$_length karakter'),
+                  PastelPillBadge(
+                    label: '$_length karakter',
+                    backgroundColor: palette.pink,
+                    elevated: false,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                  ),
                 ],
               ),
               Slider(
@@ -428,7 +537,7 @@ class _GeneratorDialogState extends State<_GeneratorDialog> {
       actions: <Widget>[
         TextButton(
           onPressed: _regenerate,
-          child: const Text('ACAK ULANG'),
+          child: const Text('Acak Ulang'),
         ),
         NeobrutalButton(
           expand: false,
