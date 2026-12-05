@@ -345,7 +345,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                       PastelPillBadge(
-                        label: 'v1.1.1',
+                        label: 'v1.2.0',
                         backgroundColor: palette.yellow,
                       ),
                     ],
@@ -576,7 +576,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           color: palette.mintSoft,
                         ),
                         title: const Text(AppConstants.appName),
-                        subtitle: const Text('Versi 1.1.1'),
+                        subtitle: const Text('Versi 1.2.0'),
                       ),
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
