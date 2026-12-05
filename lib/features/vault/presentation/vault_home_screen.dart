@@ -6,6 +6,7 @@ import '../../../core/theme/neo_palette.dart';
 import '../../../core/utils/clipboard_helper.dart';
 import '../../../core/utils/password_generator.dart';
 import '../../../core/widgets/neobrutal.dart';
+import '../../../core/widgets/pastel_motion.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../domain/credential.dart';
@@ -42,7 +43,7 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
 
   Future<void> _openEditor([Credential? credential]) async {
     final saved = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+      PastelPageRoute<bool>(
         builder: (_) => CredentialEditScreen(credential: credential),
       ),
     );
@@ -60,7 +61,7 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
 
   void _openDetail(Credential credential) {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      PastelPageRoute<void>(
         builder: (_) => CredentialDetailScreen(credentialId: credential.id),
       ),
     );
@@ -68,7 +69,7 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
 
   void _openCategoriesGrid() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      PastelPageRoute<void>(
         builder: (_) => const CategoriesGridScreen(),
       ),
     );
@@ -145,6 +146,23 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
                             vertical: 7,
                           ),
                           onTap: () => _openEditor(),
+                        ),
+                        const SizedBox(width: 8),
+                        NeobrutalIconButton(
+                          icon: palette.isDark
+                              ? Icons.light_mode_outlined
+                              : Icons.dark_mode_outlined,
+                          tooltip: palette.isDark
+                              ? 'Ganti ke mode terang'
+                              : 'Ganti ke mode gelap',
+                          backgroundColor: palette.isDark
+                              ? palette.yellowSoft
+                              : palette.card,
+                          size: 36,
+                          iconSize: 18,
+                          onPressed: () => context
+                              .read<SettingsProvider>()
+                              .toggleLightDark(Theme.of(context).brightness),
                         ),
                         const SizedBox(width: 8),
                         NeobrutalIconButton(
@@ -253,7 +271,14 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              Expanded(child: _buildBody(vault, theme, palette)),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  child: _buildBody(vault, theme, palette),
+                ),
+              ),
             ],
           ),
         ),
@@ -481,10 +506,14 @@ class _VaultHomeScreenState extends State<VaultHomeScreen> {
                     padding: EdgeInsets.only(
                       bottom: i == items.length - 1 ? 0 : 12,
                     ),
-                    child: CredentialTile(
-                      credential: items[i],
-                      onTap: () => _openDetail(items[i]),
-                      onCopyPassword: () => _copyPassword(items[i]),
+                    child: PastelStaggeredEntrance(
+                      index: i.clamp(0, 5),
+                      offsetY: 10,
+                      child: CredentialTile(
+                        credential: items[i],
+                        onTap: () => _openDetail(items[i]),
+                        onCopyPassword: () => _copyPassword(items[i]),
+                      ),
                     ),
                   ),
               ],

@@ -30,20 +30,26 @@ class CredentialTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       child: Row(
         children: <Widget>[
-          Container(
-            width: 44,
-            height: 44,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: palette.border, width: 1.5),
-            ),
-            child: Text(
-              credential.primaryInitial,
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: onColor,
-                fontWeight: FontWeight.w800,
+          Hero(
+            tag: 'cred-avatar-${credential.id}',
+            child: Material(
+              type: MaterialType.transparency,
+              child: Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: palette.border, width: 1.5),
+                ),
+                child: Text(
+                  credential.primaryInitial,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: onColor,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
             ),
           ),

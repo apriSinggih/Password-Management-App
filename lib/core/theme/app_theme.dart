@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/pastel_motion.dart';
 import 'neo_palette.dart';
 
 class AppTheme {
@@ -423,6 +424,15 @@ class AppTheme {
           borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           side: BorderSide(color: palette.border, width: 1.5),
         ),
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: <TargetPlatform, PageTransitionsBuilder>{
+          TargetPlatform.android: PastelPageTransitionsBuilder(),
+          TargetPlatform.iOS: PastelPageTransitionsBuilder(),
+          TargetPlatform.linux: PastelPageTransitionsBuilder(),
+          TargetPlatform.macOS: PastelPageTransitionsBuilder(),
+          TargetPlatform.windows: PastelPageTransitionsBuilder(),
+        },
       ),
     );
   }

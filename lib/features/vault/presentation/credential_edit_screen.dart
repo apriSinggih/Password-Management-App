@@ -201,7 +201,9 @@ class _CredentialEditScreenState extends State<CredentialEditScreen> {
                                   borderRadius: BorderRadius.circular(999),
                                   onTap: () =>
                                       setState(() => _category = category),
-                                  child: Container(
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 180),
+                                    curve: Curves.easeOutCubic,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 12,
                                       vertical: 7,
@@ -272,10 +274,16 @@ class _CredentialEditScreenState extends State<CredentialEditScreen> {
                                 return null;
                               },
                             ),
-                            if (password.isNotEmpty) ...<Widget>[
-                              const SizedBox(height: 10),
-                              StrengthMeter(password: password),
-                            ],
+                            AnimatedSize(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOutCubic,
+                              child: password.isNotEmpty
+                                  ? Padding(
+                                      padding: const EdgeInsets.only(top: 10),
+                                      child: StrengthMeter(password: password),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
                             const SizedBox(height: 12),
                             NeobrutalButton(
                               height: 44,

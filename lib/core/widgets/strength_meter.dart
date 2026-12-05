@@ -27,7 +27,9 @@ class StrengthMeter extends StatelessWidget {
         Row(
           children: List<Widget>.generate(4, (index) {
             return Expanded(
-              child: Container(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutCubic,
                 height: 7,
                 margin: EdgeInsets.only(right: index == 3 ? 0 : 6),
                 decoration: BoxDecoration(
@@ -46,11 +48,15 @@ class StrengthMeter extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            Text(
-              strength.label,
-              style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: palette.textPrimary,
-                fontWeight: FontWeight.w700,
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: Text(
+                strength.label,
+                key: ValueKey<String>(strength.label),
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: palette.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
             Text(

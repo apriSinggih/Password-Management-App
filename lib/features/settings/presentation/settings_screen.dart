@@ -352,6 +352,89 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   const SizedBox(height: 16),
                   _SettingsCard(
+                    title: 'TAMPILAN',
+                    children: <Widget>[
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Row(
+                              children: <Widget>[
+                                _SettingsIconChip(
+                                  icon: Icons.palette_outlined,
+                                  color: palette.lavenderSoft,
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        'Tema Aplikasi',
+                                        style: theme.textTheme.titleSmall,
+                                      ),
+                                      Text(
+                                        switch (settings.themeMode) {
+                                          ThemeMode.light => 'Mode terang',
+                                          ThemeMode.dark => 'Mode gelap',
+                                          ThemeMode.system =>
+                                            'Mengikuti sistem',
+                                        },
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color: palette.textSecondary,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: <Widget>[
+                                Expanded(
+                                  child: _ThemeOptionPill(
+                                    label: 'Sistem',
+                                    icon: Icons.brightness_auto_outlined,
+                                    selected:
+                                        settings.themeMode == ThemeMode.system,
+                                    onTap: () => settings
+                                        .setThemeMode(ThemeMode.system),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: _ThemeOptionPill(
+                                    label: 'Terang',
+                                    icon: Icons.light_mode_outlined,
+                                    selected:
+                                        settings.themeMode == ThemeMode.light,
+                                    onTap: () =>
+                                        settings.setThemeMode(ThemeMode.light),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: _ThemeOptionPill(
+                                    label: 'Gelap',
+                                    icon: Icons.dark_mode_outlined,
+                                    selected:
+                                        settings.themeMode == ThemeMode.dark,
+                                    onTap: () =>
+                                        settings.setThemeMode(ThemeMode.dark),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  _SettingsCard(
                     title: 'KEAMANAN',
                     children: <Widget>[
                       ListTile(
@@ -523,36 +606,126 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ],
               ),
-              if (_busy)
-                Positioned.fill(
-                  child: ColoredBox(
-                    color: Colors.black45,
-                    child: Center(
-                      child: NeobrutalContainer(
-                        borderRadius: 20,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 3),
-                            ),
-                            const SizedBox(width: 14),
-                            Text(
-                              'Memproses...',
-                              style: theme.textTheme.labelLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
+              Positioned.fill(
+                child: IgnorePointer(
+                  ignoring: !_busy,
+                  child: AnimatedOpacity(
+                    opacity: _busy ? 1 : 0,
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOutCubic,
+                    child: ColoredBox(
+                      color: Colors.black45,
+                      child: Center(
+                        child: NeobrutalContainer(
+                          borderRadius: 20,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 3,
+                                ),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 14),
+                              Text(
+                                'Memproses...',
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
+              ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ThemeOptionPill extends StatelessWidget {
+  const _ThemeOptionPill({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = NeoPalette.of(context);
+    final theme = Theme.of(context);
+
+    if (selected) {
+      return NeobrutalSurface(
+        onTap: onTap,
+        backgroundColor: palette.lavender,
+        borderColor: palette.border,
+        borderWidth: 1.5,
+        shadowOffset: const Offset(0, 2),
+        borderRadius: 999,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(icon, size: 15, color: Colors.black),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: Colors.black,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(999),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+        decoration: BoxDecoration(
+          color: palette.inputFill,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: palette.border, width: 1.3),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: <Widget>[
+            Icon(icon, size: 15, color: palette.textPrimary),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: palette.textPrimary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

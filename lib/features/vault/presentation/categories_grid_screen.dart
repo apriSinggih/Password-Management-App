@@ -5,6 +5,7 @@ import '../../../core/constants/categories.dart';
 import '../../../core/theme/neo_palette.dart';
 import '../../../core/utils/password_generator.dart';
 import '../../../core/widgets/neobrutal.dart';
+import '../../../core/widgets/pastel_motion.dart';
 import '../domain/credential.dart';
 import '../providers/vault_provider.dart';
 import 'widgets/category_style.dart';
@@ -97,17 +98,20 @@ class CategoriesGridScreen extends StatelessWidget {
                             for (var i = 0; i < leftCategories.length; i++)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 14),
-                                child: _CategoryGridCard(
-                                  category: leftCategories[i],
-                                  items: _itemsFor(
-                                    vault.credentials,
-                                    leftCategories[i],
+                                child: PastelStaggeredEntrance(
+                                  index: i * 2,
+                                  child: _CategoryGridCard(
+                                    category: leftCategories[i],
+                                    items: _itemsFor(
+                                      vault.credentials,
+                                      leftCategories[i],
+                                    ),
+                                    bannerHeight: i == 0 ? 96 : 86,
+                                    onTap: () {
+                                      vault.setCategory(leftCategories[i]);
+                                      Navigator.of(context).pop();
+                                    },
                                   ),
-                                  bannerHeight: i == 0 ? 96 : 86,
-                                  onTap: () {
-                                    vault.setCategory(leftCategories[i]);
-                                    Navigator.of(context).pop();
-                                  },
                                 ),
                               ),
                           ],
@@ -120,17 +124,20 @@ class CategoriesGridScreen extends StatelessWidget {
                             for (var i = 0; i < rightCategories.length; i++)
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 14),
-                                child: _CategoryGridCard(
-                                  category: rightCategories[i],
-                                  items: _itemsFor(
-                                    vault.credentials,
-                                    rightCategories[i],
+                                child: PastelStaggeredEntrance(
+                                  index: i * 2 + 1,
+                                  child: _CategoryGridCard(
+                                    category: rightCategories[i],
+                                    items: _itemsFor(
+                                      vault.credentials,
+                                      rightCategories[i],
+                                    ),
+                                    bannerHeight: i == 0 ? 78 : 88,
+                                    onTap: () {
+                                      vault.setCategory(rightCategories[i]);
+                                      Navigator.of(context).pop();
+                                    },
                                   ),
-                                  bannerHeight: i == 0 ? 78 : 88,
-                                  onTap: () {
-                                    vault.setCategory(rightCategories[i]);
-                                    Navigator.of(context).pop();
-                                  },
                                 ),
                               ),
                           ],

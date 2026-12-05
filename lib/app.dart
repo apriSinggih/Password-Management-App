@@ -8,10 +8,12 @@ import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/neo_palette.dart';
 import 'core/widgets/neobrutal.dart';
+import 'core/widgets/pastel_motion.dart';
 import 'features/auth/presentation/lock_screen.dart';
 import 'features/auth/presentation/setup_screen.dart';
 import 'features/auth/providers/auth_provider.dart';
 import 'features/settings/presentation/settings_screen.dart';
+import 'features/settings/providers/settings_provider.dart';
 import 'features/vault/presentation/generator_screen.dart';
 import 'features/vault/presentation/vault_home_screen.dart';
 
@@ -20,12 +22,17 @@ class SecureVaultApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = context.select<SettingsProvider, ThemeMode>(
+      (settings) => settings.themeMode,
+    );
     return MaterialApp(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: themeMode,
+      themeAnimationDuration: const Duration(milliseconds: 280),
+      themeAnimationCurve: Curves.easeOutCubic,
       home: const _AppGate(),
     );
   }
@@ -40,10 +47,12 @@ class _AppGate extends StatelessWidget {
       (auth) => auth.status,
     );
 
+    final Widget screen;
     switch (status) {
       case AuthStatus.initializing:
         final palette = NeoPalette.of(context);
-        return Scaffold(
+        screen = Scaffold(
+          key: const ValueKey<AuthStatus>(AuthStatus.initializing),
           body: PastelScreenBackdrop(
             child: Center(
               child: NeobrutalContainer(
@@ -63,12 +72,34 @@ class _AppGate extends StatelessWidget {
           ),
         );
       case AuthStatus.needsSetup:
-        return const SetupScreen();
+        screen = const SetupScreen(
+          key: ValueKey<AuthStatus>(AuthStatus.needsSetup),
+        );
       case AuthStatus.locked:
-        return const LockScreen();
+        screen = const LockScreen(
+          key: ValueKey<AuthStatus>(AuthStatus.locked),
+        );
       case AuthStatus.unlocked:
-        return const MainShell();
+        screen = const MainShell(
+          key: ValueKey<AuthStatus>(AuthStatus.unlocked),
+        );
     }
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 320),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) {
+        return FadeTransition(
+          opacity: animation,
+          child: ScaleTransition(
+            scale: Tween<double>(begin: 0.97, end: 1.0).animate(animation),
+            child: child,
+          ),
+        );
+      },
+      child: screen,
+    );
   }
 }
 
@@ -160,7 +191,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       body: Listener(
         behavior: HitTestBehavior.translucent,
         onPointerDown: (_) => _onUserInteraction(),
-        child: IndexedStack(
+        child: PastelAnimatedTabStack(
           index: _index,
           children: const <Widget>[
             VaultHomeScreen(),

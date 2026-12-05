@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/neo_palette.dart';
 
@@ -41,6 +42,9 @@ class _NeobrutalSurfaceState extends State<NeobrutalSurface> {
 
   void _setPressed(bool value) {
     if (!_enabled || _pressed == value) return;
+    if (value) {
+      HapticFeedback.lightImpact();
+    }
     setState(() => _pressed = value);
   }
 
@@ -54,8 +58,8 @@ class _NeobrutalSurfaceState extends State<NeobrutalSurface> {
     final radius = BorderRadius.circular(widget.borderRadius);
 
     final foreground = AnimatedContainer(
-      duration: const Duration(milliseconds: 90),
-      curve: Curves.easeOut,
+      duration: const Duration(milliseconds: 140),
+      curve: Curves.easeOutCubic,
       transform: Matrix4.translationValues(
         _pressed ? offset.dx : 0,
         _pressed ? offset.dy : 0,
@@ -76,18 +80,25 @@ class _NeobrutalSurfaceState extends State<NeobrutalSurface> {
       ),
     );
 
-    final content = Stack(
-      clipBehavior: Clip.none,
-      fit: StackFit.passthrough,
-      children: <Widget>[
-        Positioned.fill(
-          child: Container(
-            margin: EdgeInsets.only(left: offset.dx, top: offset.dy),
-            decoration: BoxDecoration(color: shadow, borderRadius: radius),
+    final content = AnimatedScale(
+      scale: _pressed ? 0.975 : 1.0,
+      duration: const Duration(milliseconds: 110),
+      curve: Curves.easeOutCubic,
+      child: Stack(
+        clipBehavior: Clip.none,
+        fit: StackFit.passthrough,
+        children: <Widget>[
+          Positioned.fill(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 140),
+              curve: Curves.easeOutCubic,
+              margin: EdgeInsets.only(left: offset.dx, top: offset.dy),
+              decoration: BoxDecoration(color: shadow, borderRadius: radius),
+            ),
           ),
-        ),
-        foreground,
-      ],
+          foreground,
+        ],
+      ),
     );
 
     if (!_enabled) return content;
@@ -272,7 +283,26 @@ class NeobrutalIconButton extends StatelessWidget {
       width: size,
       height: size,
       padding: EdgeInsets.zero,
-      child: Icon(icon, size: iconSize, color: foreground),
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 200),
+        switchInCurve: Curves.easeOutBack,
+        switchOutCurve: Curves.easeIn,
+        transitionBuilder: (child, animation) {
+          return FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.75, end: 1.0).animate(animation),
+              child: child,
+            ),
+          );
+        },
+        child: Icon(
+          icon,
+          key: ValueKey<IconData>(icon),
+          size: iconSize,
+          color: foreground,
+        ),
+      ),
     );
 
     if (tooltip == null) return button;
@@ -441,6 +471,8 @@ class PastelFloatingNavBar extends StatelessWidget {
 
     final activeBorderColor =
         palette.isDark ? const Color(0xFF14131A) : palette.border;
+    final clampedIndex = currentIndex.clamp(0, items.length - 1);
+    final alignX = -1.0 + (2.0 * clampedIndex / (items.length - 1));
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
@@ -451,57 +483,156 @@ class PastelFloatingNavBar extends StatelessWidget {
         shadowOffset: const Offset(0, 3),
         borderRadius: 999,
         height: 62,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List<Widget>.generate(items.length, (index) {
-            final item = items[index];
-            final selected = index == currentIndex;
-            if (selected) {
-              return NeobrutalSurface(
-                onTap: () => onChanged(index),
-                backgroundColor: palette.lavender,
-                borderColor: activeBorderColor,
-                borderWidth: 1.5,
-                shadowOffset: const Offset(0, 2),
-                borderRadius: 999,
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 18),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        child: Stack(
+          children: <Widget>[
+            Positioned.fill(
+              child: AnimatedAlign(
+                alignment: Alignment(alignX, 0),
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeOutCubic,
+                child: FractionallySizedBox(
+                  widthFactor: 1 / items.length,
+                  heightFactor: 1,
+                  child: NeobrutalSurface(
+                    backgroundColor: palette.lavender,
+                    borderColor: activeBorderColor,
+                    borderWidth: 1.5,
+                    shadowOffset: const Offset(0, 2),
+                    borderRadius: 999,
+                    padding: EdgeInsets.zero,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+            Row(
+              children: List<Widget>.generate(items.length, (index) {
+                final item = items[index];
+                return Expanded(
+                  child: _FloatingNavItem(
+                    label: item.label,
+                    icon: item.icon,
+                    activeIcon: item.activeIcon,
+                    selected: index == clampedIndex,
+                    inactiveColor: palette.navBarInactiveIcon,
+                    onTap: () => onChanged(index),
+                  ),
+                );
+              }),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _FloatingNavItem extends StatefulWidget {
+  const _FloatingNavItem({
+    required this.label,
+    required this.icon,
+    required this.activeIcon,
+    required this.selected,
+    required this.inactiveColor,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData activeIcon;
+  final bool selected;
+  final Color inactiveColor;
+  final VoidCallback onTap;
+
+  @override
+  State<_FloatingNavItem> createState() => _FloatingNavItemState();
+}
+
+class _FloatingNavItemState extends State<_FloatingNavItem> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final targetColor = widget.selected ? Colors.black : widget.inactiveColor;
+
+    return Semantics(
+      button: true,
+      selected: widget.selected,
+      label: widget.label,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => _setPressed(true),
+        onTapUp: (_) => _setPressed(false),
+        onTapCancel: () => _setPressed(false),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          widget.onTap();
+        },
+        child: AnimatedScale(
+          scale: _pressed ? 0.94 : 1.0,
+          duration: const Duration(milliseconds: 100),
+          curve: Curves.easeOutCubic,
+          child: Center(
+            child: ExcludeSemantics(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Icon(item.activeIcon, size: 19, color: Colors.black),
-                    const SizedBox(width: 8),
-                    Text(
-                      item.label,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                        color: Colors.black,
-                        fontWeight: FontWeight.w700,
+                    TweenAnimationBuilder<Color?>(
+                      tween: ColorTween(end: targetColor),
+                      duration: const Duration(milliseconds: 240),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, color, _) {
+                        return AnimatedScale(
+                          scale: widget.selected ? 1.0 : 1.05,
+                          duration: const Duration(milliseconds: 240),
+                          curve: Curves.easeOutCubic,
+                          child: Icon(
+                            widget.selected ? widget.activeIcon : widget.icon,
+                            size: 19,
+                            color: color ?? targetColor,
+                          ),
+                        );
+                      },
+                    ),
+                    ClipRect(
+                      child: AnimatedAlign(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: widget.selected ? 1.0 : 0.0,
+                        duration: const Duration(milliseconds: 280),
+                        curve: Curves.easeOutCubic,
+                        child: AnimatedOpacity(
+                          opacity: widget.selected ? 1.0 : 0.0,
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOutCubic,
+                          child: Padding(
+                            padding: const EdgeInsets.only(left: 6),
+                            child: Text(
+                              widget.label,
+                              maxLines: 1,
+                              softWrap: false,
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    color: Colors.black,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
-              );
-            }
-
-            return Semantics(
-              button: true,
-              label: item.label,
-              child: InkWell(
-                borderRadius: BorderRadius.circular(999),
-                onTap: () => onChanged(index),
-                child: SizedBox(
-                  width: 64,
-                  height: 44,
-                  child: Icon(
-                    item.icon,
-                    size: 22,
-                    color: palette.navBarInactiveIcon,
-                  ),
-                ),
               ),
-            );
-          }),
+            ),
+          ),
         ),
       ),
     );

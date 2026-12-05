@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/theme/neo_palette.dart';
 import '../../../core/utils/clipboard_helper.dart';
 import '../../../core/widgets/neobrutal.dart';
+import '../../../core/widgets/pastel_motion.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../domain/credential.dart';
 import '../providers/vault_provider.dart';
@@ -66,7 +67,7 @@ class _CredentialDetailScreenState extends State<CredentialDetailScreen> {
 
   Future<void> _edit(Credential credential) async {
     await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
+      PastelPageRoute<bool>(
         builder: (_) => CredentialEditScreen(credential: credential),
       ),
     );
@@ -193,20 +194,27 @@ class _CredentialDetailScreenState extends State<CredentialDetailScreen> {
                       borderRadius: 20,
                       child: Row(
                         children: <Widget>[
-                          NeobrutalContainer(
-                            backgroundColor: palette.card,
-                            padding: EdgeInsets.zero,
-                            borderRadius: 16,
-                            shadowOffset: const Offset(0, 2),
-                            child: SizedBox(
-                              width: 54,
-                              height: 54,
-                              child: Center(
-                                child: Text(
-                                  credential.primaryInitial,
-                                  style: theme.textTheme.headlineSmall?.copyWith(
-                                    color: palette.textPrimary,
-                                    fontWeight: FontWeight.w800,
+                          Hero(
+                            tag: 'cred-avatar-${credential.id}',
+                            child: Material(
+                              type: MaterialType.transparency,
+                              child: NeobrutalContainer(
+                                backgroundColor: palette.card,
+                                padding: EdgeInsets.zero,
+                                borderRadius: 16,
+                                shadowOffset: const Offset(0, 2),
+                                child: SizedBox(
+                                  width: 54,
+                                  height: 54,
+                                  child: Center(
+                                    child: Text(
+                                      credential.primaryInitial,
+                                      style: theme.textTheme.headlineSmall
+                                          ?.copyWith(
+                                            color: palette.textPrimary,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -305,6 +313,7 @@ class _CredentialDetailScreenState extends State<CredentialDetailScreen> {
                                     '•',
                                   ).join(),
                             monospace: true,
+                            animateValue: true,
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: <Widget>[
@@ -494,6 +503,7 @@ class _InfoRow extends StatelessWidget {
     required this.value,
     this.trailing,
     this.monospace = false,
+    this.animateValue = false,
     this.onTap,
   });
 
@@ -502,12 +512,22 @@ class _InfoRow extends StatelessWidget {
   final String value;
   final Widget? trailing;
   final bool monospace;
+  final bool animateValue;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final palette = NeoPalette.of(context);
+    final valueText = Text(
+      value,
+      key: animateValue ? ValueKey<String>(value) : null,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        fontFamily: monospace ? 'JetBrainsMono' : null,
+        fontWeight: monospace ? FontWeight.w700 : FontWeight.w600,
+        letterSpacing: monospace ? 1.2 : null,
+      ),
+    );
 
     return InkWell(
       onTap: onTap,
@@ -532,14 +552,22 @@ class _InfoRow extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 3),
-                  Text(
-                    value,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontFamily: monospace ? 'JetBrainsMono' : null,
-                      fontWeight: monospace ? FontWeight.w700 : FontWeight.w600,
-                      letterSpacing: monospace ? 1.2 : null,
-                    ),
-                  ),
+                  if (animateValue)
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      layoutBuilder: (currentChild, previousChildren) {
+                        return Stack(
+                          alignment: Alignment.centerLeft,
+                          children: <Widget>[
+                            ...previousChildren,
+                            ?currentChild,
+                          ],
+                        );
+                      },
+                      child: valueText,
+                    )
+                  else
+                    valueText,
                 ],
               ),
             ),
@@ -587,17 +615,32 @@ class _HistoryTileState extends State<_HistoryTile> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  _revealed
-                      ? widget.entry.password
-                      : List.filled(
-                          widget.entry.password.length.clamp(8, 16).toInt(),
-                          '•',
-                        ).join(),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    fontFamily: 'JetBrainsMono',
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.2,
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  layoutBuilder: (currentChild, previousChildren) {
+                    return Stack(
+                      alignment: Alignment.centerLeft,
+                      children: <Widget>[
+                        ...previousChildren,
+                        ?currentChild,
+                      ],
+                    );
+                  },
+                  child: Text(
+                    _revealed
+                        ? widget.entry.password
+                        : List.filled(
+                            widget.entry.password.length
+                                .clamp(8, 16)
+                                .toInt(),
+                            '•',
+                          ).join(),
+                    key: ValueKey<bool>(_revealed),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontFamily: 'JetBrainsMono',
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.2,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 2),

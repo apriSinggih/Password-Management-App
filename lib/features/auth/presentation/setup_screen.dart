@@ -5,6 +5,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/neo_palette.dart';
 import '../../../core/utils/password_generator.dart';
 import '../../../core/widgets/neobrutal.dart';
+import '../../../core/widgets/pastel_motion.dart';
 import '../../../core/widgets/password_field.dart';
 import '../../../core/widgets/strength_meter.dart';
 import '../providers/auth_provider.dart';
@@ -157,15 +158,17 @@ class _SetupScreenState extends State<SetupScreen> {
                               ],
                             ),
                             const SizedBox(height: 16),
-                            NeobrutalContainer(
-                              borderRadius: 24,
-                              padding: const EdgeInsets.fromLTRB(
-                                20,
-                                22,
-                                20,
-                                20,
-                              ),
-                              child: Form(
+                            PastelStaggeredEntrance(
+                              index: 0,
+                              child: NeobrutalContainer(
+                                borderRadius: 24,
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  22,
+                                  20,
+                                  20,
+                                ),
+                                child: Form(
                                 key: _formKey,
                                 child: Column(
                                   crossAxisAlignment:
@@ -218,10 +221,22 @@ class _SetupScreenState extends State<SetupScreen> {
                                         return null;
                                       },
                                     ),
-                                    if (password.isNotEmpty) ...<Widget>[
-                                      const SizedBox(height: 12),
-                                      StrengthMeter(password: password),
-                                    ],
+                                    AnimatedSize(
+                                      duration: const Duration(
+                                        milliseconds: 220,
+                                      ),
+                                      curve: Curves.easeOutCubic,
+                                      child: password.isNotEmpty
+                                          ? Padding(
+                                              padding: const EdgeInsets.only(
+                                                top: 12,
+                                              ),
+                                              child: StrengthMeter(
+                                                password: password,
+                                              ),
+                                            )
+                                          : const SizedBox.shrink(),
+                                    ),
                                     const SizedBox(height: 14),
                                     PasswordField(
                                       controller: _confirmController,
@@ -340,9 +355,12 @@ class _SetupScreenState extends State<SetupScreen> {
                                 ),
                               ),
                             ),
+                            ),
                             const SizedBox(height: 18),
-                            Row(
-                              children: <Widget>[
+                            PastelStaggeredEntrance(
+                              index: 1,
+                              child: Row(
+                                children: <Widget>[
                                 Expanded(
                                   child: NeobrutalButton(
                                     height: 46,
@@ -376,6 +394,7 @@ class _SetupScreenState extends State<SetupScreen> {
                                   ),
                                 ),
                               ],
+                            ),
                             ),
                           ],
                         ),

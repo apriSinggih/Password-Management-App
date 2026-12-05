@@ -20,6 +20,7 @@ class _GeneratorScreenState extends State<GeneratorScreen> {
   bool _lowercase = true;
   bool _digits = true;
   bool _symbols = true;
+  double _refreshTurns = 0;
   late String _password;
 
   @override
@@ -39,7 +40,10 @@ class _GeneratorScreenState extends State<GeneratorScreen> {
   }
 
   void _regenerate() {
-    setState(() => _password = _generate());
+    setState(() {
+      _password = _generate();
+      _refreshTurns += 1;
+    });
   }
 
   int get _activePools {
@@ -142,14 +146,32 @@ class _GeneratorScreenState extends State<GeneratorScreen> {
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: palette.border, width: 1.5),
                       ),
-                      child: SelectableText(
-                        _password,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontFamily: 'JetBrainsMono',
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
-                          height: 1.4,
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 200),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, animation) {
+                          return FadeTransition(
+                            opacity: animation,
+                            child: SlideTransition(
+                              position: Tween<Offset>(
+                                begin: const Offset(0, 0.14),
+                                end: Offset.zero,
+                              ).animate(animation),
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: SelectableText(
+                          _password,
+                          key: ValueKey<String>(_password),
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontFamily: 'JetBrainsMono',
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.5,
+                            height: 1.4,
+                          ),
                         ),
                       ),
                     ),
@@ -166,12 +188,26 @@ class _GeneratorScreenState extends State<GeneratorScreen> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        NeobrutalIconButton(
-                          icon: Icons.refresh_rounded,
-                          tooltip: 'Acak ulang',
-                          size: 46,
-                          iconSize: 22,
-                          onPressed: _regenerate,
+                        NeobrutalSurface(
+                          onTap: _regenerate,
+                          backgroundColor: palette.card,
+                          borderColor: palette.border,
+                          borderWidth: 1.5,
+                          shadowOffset: const Offset(0, 2),
+                          borderRadius: 999,
+                          width: 46,
+                          height: 46,
+                          padding: EdgeInsets.zero,
+                          child: AnimatedRotation(
+                            turns: _refreshTurns,
+                            duration: const Duration(milliseconds: 360),
+                            curve: Curves.easeOutBack,
+                            child: Icon(
+                              Icons.refresh_rounded,
+                              size: 22,
+                              color: palette.textPrimary,
+                            ),
+                          ),
                         ),
                       ],
                     ),

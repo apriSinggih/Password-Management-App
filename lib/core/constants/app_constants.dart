@@ -8,6 +8,7 @@ class AppConstants {
   static const String keyBiometricEnabled = 'settings_biometric_enabled';
   static const String keyAutoLockSeconds = 'settings_auto_lock_seconds';
   static const String keyClipboardSeconds = 'settings_clipboard_seconds';
+  static const String keyThemeMode = 'settings_theme_mode';
 
   static const String metaTotpSecret = 'totp_secret';
   static const String verifierPlaintext = 'securevault.verifier.v1';

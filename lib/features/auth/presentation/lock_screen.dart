@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/theme/neo_palette.dart';
 import '../../../core/widgets/neobrutal.dart';
+import '../../../core/widgets/pastel_motion.dart';
 import '../../../core/widgets/password_field.dart';
 import '../providers/auth_provider.dart';
 
@@ -147,15 +148,17 @@ class _LockScreenState extends State<LockScreen> {
                               ],
                             ),
                             const SizedBox(height: 16),
-                            NeobrutalContainer(
-                              borderRadius: 24,
-                              padding: const EdgeInsets.fromLTRB(
-                                20,
-                                22,
-                                20,
-                                20,
-                              ),
-                              child: Column(
+                            PastelStaggeredEntrance(
+                              index: 0,
+                              child: NeobrutalContainer(
+                                borderRadius: 24,
+                                padding: const EdgeInsets.fromLTRB(
+                                  20,
+                                  22,
+                                  20,
+                                  20,
+                                ),
+                                child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: <Widget>[
                                   Row(
@@ -239,17 +242,52 @@ class _LockScreenState extends State<LockScreen> {
                                     ),
                                   ),
                                   const SizedBox(height: 20),
-                                  if (waitingTotp)
-                                    _buildTotpForm(auth, theme, palette)
-                                  else
-                                    _buildPasswordForm(auth, theme, palette),
+                                  AnimatedSwitcher(
+                                    duration: const Duration(milliseconds: 260),
+                                    switchInCurve: Curves.easeOutCubic,
+                                    switchOutCurve: Curves.easeInCubic,
+                                    transitionBuilder: (child, animation) {
+                                      return FadeTransition(
+                                        opacity: animation,
+                                        child: SlideTransition(
+                                          position: Tween<Offset>(
+                                            begin: const Offset(0, 0.04),
+                                            end: Offset.zero,
+                                          ).animate(animation),
+                                          child: child,
+                                        ),
+                                      );
+                                    },
+                                    child: waitingTotp
+                                        ? KeyedSubtree(
+                                            key: const ValueKey<String>('totp'),
+                                            child: _buildTotpForm(
+                                              auth,
+                                              theme,
+                                              palette,
+                                            ),
+                                          )
+                                        : KeyedSubtree(
+                                            key: const ValueKey<String>(
+                                              'password',
+                                            ),
+                                            child: _buildPasswordForm(
+                                              auth,
+                                              theme,
+                                              palette,
+                                            ),
+                                          ),
+                                  ),
                                 ],
                               ),
                             ),
+                            ),
                             const SizedBox(height: 18),
                             if (!waitingTotp)
-                              Row(
-                                children: <Widget>[
+                              PastelStaggeredEntrance(
+                                index: 1,
+                                child: Row(
+                                  children: <Widget>[
                                   Expanded(
                                     child: NeobrutalButton(
                                       height: 46,
@@ -284,6 +322,7 @@ class _LockScreenState extends State<LockScreen> {
                                     ),
                                   ),
                                 ],
+                              ),
                               ),
                           ],
                         ),
@@ -473,7 +512,7 @@ class _LockScreenState extends State<LockScreen> {
   }
 }
 
-class _MethodOptionCard extends StatelessWidget {
+class _MethodOptionCard extends StatefulWidget {
   const _MethodOptionCard({
     required this.label,
     required this.icon,
@@ -491,52 +530,74 @@ class _MethodOptionCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_MethodOptionCard> createState() => _MethodOptionCardState();
+}
+
+class _MethodOptionCardState extends State<_MethodOptionCard> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
     final palette = NeoPalette.of(context);
-    return InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: onTap,
-      child: Opacity(
-        opacity: enabled ? 1.0 : 0.6,
-        child: Container(
-          height: 92,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-          decoration: BoxDecoration(
-            color: selected ? palette.mintSoft : palette.card,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: selected ? palette.teal : palette.border,
-              width: selected ? 2 : 1.5,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => setState(() => _pressed = true),
+      onTapUp: (_) => setState(() => _pressed = false),
+      onTapCancel: () => setState(() => _pressed = false),
+      onTap: () {
+        HapticFeedback.selectionClick();
+        widget.onTap();
+      },
+      child: AnimatedScale(
+        scale: _pressed ? 0.95 : 1.0,
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOutCubic,
+        child: Opacity(
+          opacity: widget.enabled ? 1.0 : 0.6,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOutCubic,
+            height: 92,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            decoration: BoxDecoration(
+              color: widget.selected ? palette.mintSoft : palette.card,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: widget.selected ? palette.teal : palette.border,
+                width: widget.selected ? 2 : 1.5,
+              ),
             ),
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: badgeColor,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: palette.border, width: 1.2),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: widget.badgeColor,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: palette.border, width: 1.2),
+                  ),
+                  child: Icon(
+                    widget.icon,
+                    size: 18,
+                    color: palette.foregroundFor(widget.badgeColor),
+                  ),
                 ),
-                child: Icon(
-                  icon,
-                  size: 18,
-                  color: palette.foregroundFor(badgeColor),
+                const SizedBox(height: 8),
+                Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: palette.textPrimary,
+                    fontWeight: widget.selected
+                        ? FontWeight.w700
+                        : FontWeight.w600,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: palette.textPrimary,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
